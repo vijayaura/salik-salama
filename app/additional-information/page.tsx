@@ -10,7 +10,7 @@ type Section = 'personal' | 'vehicle'
 
 export default function AdditionalInformationPage() {
   const router = useRouter()
-  const [expandedSections, setExpandedSections] = useState<Set<Section>>(new Set(['personal', 'vehicle']))
+  const [expandedSections, setExpandedSections] = useState<Set<Section>>(new Set<Section>(['personal', 'vehicle']))
 
   const toggleSection = (section: Section) => {
     setExpandedSections(prev => {

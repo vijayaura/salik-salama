@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, Edit } from 'lucide-react'
+import { Check } from 'lucide-react'
 import Header from '@/components/Header'
 import NavigationButtons from '@/components/NavigationButtons'
 import BottomSheet from '@/components/BottomSheet'
@@ -19,8 +19,10 @@ interface AddOn {
 export default function QuotesPage() {
   const router = useRouter()
   const [selectedPlan, setSelectedPlan] = useState<PlanType>('comprehensive')
-  const [sumInsured, setSumInsured] = useState(35765)
+  const [noClaims, setNoClaims] = useState(0)
+  const [hasClaims, setHasClaims] = useState(false)
   const [isBottomSheetOpen, setIsBottomSheetOpen] = useState(false)
+  const [shouldKeepSwitchOn, setShouldKeepSwitchOn] = useState(false)
   const [addOns, setAddOns] = useState<AddOn[]>([
     { id: '1', name: 'Personal Accident Benefit - Driver\n(Up to AED 200,000)', price: 60, selected: false },
     { id: '2', name: 'Personal Accident Benefit - Passengers\n(Up to AED 200,000)', price: 60, selected: true },
@@ -41,8 +43,19 @@ export default function QuotesPage() {
   }
 
   const handleGetUpdatedPlan = () => {
+    setShouldKeepSwitchOn(true)
     setIsBottomSheetOpen(false)
-    // You can add logic here to update plans based on new sum insured
+    // Keep hasClaims as true since user confirmed
+    // You can add logic here to update plans based on new no claims value
+  }
+
+  const handleBottomSheetClose = () => {
+    setIsBottomSheetOpen(false)
+    // Turn off switch if user didn't click "Get Updated Plan"
+    if (!shouldKeepSwitchOn) {
+      setHasClaims(false)
+    }
+    setShouldKeepSwitchOn(false)
   }
 
   return (
@@ -61,36 +74,51 @@ export default function QuotesPage() {
       <div className="relative z-10">
         <Header />
       
-        {/* Your Quotes Title */}
-        <div className="bg-salama-yellow py-4 mb-4">
-          <div className="content-container">
-            <h1 className="text-gray-900 text-xl font-medium">Your Quotes</h1>
+        {/* Green Section with Vehicle Model and Claims */}
+        <div className="bg-salama-teal-dark py-4">
+          <div className="content-container space-y-3">
+            {/* Vehicle Model Card - Full Row */}
+            <div className="bg-white rounded-xl p-3 flex items-center justify-between">
+              <p className="text-gray-500 text-xs">Vehicle Model</p>
+              <h3 className="text-gray-900 font-medium text-sm">Toyota Camry 2024</h3>
+            </div>
+            
+            {/* Claims Section - Full Row */}
+            <div className="bg-white rounded-xl p-3 flex items-center justify-between">
+              <p className="text-gray-500 text-xs">Do you have any claims?</p>
+              <div className="flex items-center gap-2">
+                <span className={`text-xs ${hasClaims ? 'text-gray-500' : 'text-gray-900 font-medium'}`}>No</span>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (!hasClaims) {
+                      setHasClaims(true)
+                      setIsBottomSheetOpen(true)
+                    } else {
+                      setHasClaims(false)
+                    }
+                  }}
+                  className={`relative w-12 h-6 rounded-full transition-colors focus:outline-none ${
+                    hasClaims ? 'bg-salama-teal-dark' : 'bg-gray-300'
+                  }`}
+                >
+                  <div
+                    className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${
+                      hasClaims ? 'translate-x-6' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+                <span className={`text-xs ${hasClaims ? 'text-gray-900 font-medium' : 'text-gray-500'}`}>Yes</span>
+              </div>
+            </div>
           </div>
         </div>
       
-        {/* Top Section - Two Side by Side Cards */}
-        <div className="content-container">
-        <div className="flex gap-3 items-stretch">
-          {/* Vehicle Model Card - 65% */}
-          <div className="bg-white rounded-xl p-3 flex-[0.65] flex flex-col justify-between">
-            <p className="text-gray-500 text-xs mb-1">Vehicle Model</p>
-            <h3 className="text-gray-900 font-medium text-sm">Toyota Camry 2024</h3>
+        {/* Your Quotes Title */}
+        <div className="bg-salama-yellow py-4">
+          <div className="content-container">
+            <h1 className="text-gray-900 text-xl font-medium">Your Quotes</h1>
           </div>
-          
-          {/* Sum Insured Card - 35% */}
-          <div 
-            className="bg-white rounded-xl p-3 flex-[0.35] cursor-pointer hover:bg-gray-50 transition-colors flex flex-col justify-between"
-            onClick={() => setIsBottomSheetOpen(true)}
-          >
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-gray-500 text-xs">Sum Insured</p>
-              <Edit className="w-3 h-3 text-salama-teal-dark" />
-            </div>
-            <p className="text-salama-teal-dark font-medium text-sm">
-              AED {sumInsured.toLocaleString('en-US')}
-            </p>
-          </div>
-        </div>
         </div>
       
         <div className="content-container py-6">
@@ -115,16 +143,18 @@ export default function QuotesPage() {
                   )}
                 </button>
                 <div className="flex-1">
-                  <h3 className={`font-medium mb-1 ${
-                    selectedPlan === 'comprehensive' ? 'text-salama-teal-dark' : 'text-gray-700'
-                  }`}>Comprehensive Plan</h3>
-                  <button className={`w-full py-2 rounded-full font-medium ${
-                    selectedPlan === 'comprehensive' 
-                      ? 'bg-salama-teal-dark text-white' 
-                      : 'bg-gray-300 text-gray-600'
-                  }`}>
-                    Premium AED 1,200
-                  </button>
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className={`font-medium ${
+                      selectedPlan === 'comprehensive' ? 'text-salama-teal-dark' : 'text-gray-700'
+                    }`}>Comprehensive Plan</h3>
+                    <button className={`py-1.5 px-4 rounded-full font-medium text-sm whitespace-nowrap ${
+                      selectedPlan === 'comprehensive' 
+                        ? 'bg-salama-teal-dark text-white' 
+                        : 'bg-gray-300 text-gray-600'
+                    }`}>
+                      AED 1,200
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -148,16 +178,18 @@ export default function QuotesPage() {
                   )}
                 </button>
                 <div className="flex-1">
-                  <h3 className={`font-medium mb-1 ${
-                    selectedPlan === 'third-party' ? 'text-salama-teal-dark' : 'text-gray-700'
-                  }`}>Third Party Liability Plan</h3>
-                  <button className={`w-full py-2 rounded-full font-medium ${
-                    selectedPlan === 'third-party' 
-                      ? 'bg-salama-teal-dark text-white' 
-                      : 'bg-gray-300 text-gray-600'
-                  }`}>
-                    Premium AED 1,000
-                  </button>
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className={`font-medium ${
+                      selectedPlan === 'third-party' ? 'text-salama-teal-dark' : 'text-gray-700'
+                    }`}>Third Party Liability Plan</h3>
+                    <button className={`py-1.5 px-4 rounded-full font-medium text-sm whitespace-nowrap ${
+                      selectedPlan === 'third-party' 
+                        ? 'bg-salama-teal-dark text-white' 
+                        : 'bg-gray-300 text-gray-600'
+                    }`}>
+                      AED 1,000
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -189,7 +221,7 @@ export default function QuotesPage() {
               </div>
               <span className={`font-medium ${
                 addon.selected ? 'text-salama-teal-dark' : 'text-gray-700'
-              }`}>AED {addon.price}</span>
+              }`}>+ AED {addon.price}</span>
             </div>
           ))}
         </div>
@@ -197,30 +229,31 @@ export default function QuotesPage() {
 
       <NavigationButtons onNext={handleNext} />
 
-      {/* Bottom Sheet for Sum Insured */}
-      <BottomSheet isOpen={isBottomSheetOpen} onClose={() => setIsBottomSheetOpen(false)}>
+      {/* Bottom Sheet for No Claims */}
+      <BottomSheet isOpen={isBottomSheetOpen} onClose={handleBottomSheetClose}>
         <div className="space-y-6">
           <div>
-            <label className="block text-gray-600 text-sm mb-2 text-center">Sum Insured (AED)</label>
+            <label className="block text-gray-600 text-sm mb-2 text-center">No Claims</label>
             <div className="bg-gray-50 rounded-lg border border-salama-teal-light p-4">
               <div className="text-salama-teal-dark font-medium text-lg mb-4">
-                AED {sumInsured.toLocaleString('en-US')}
+                {noClaims}
               </div>
               <div className="relative">
                 <input
                   type="range"
-                  min="30343"
-                  max="37334"
-                  value={sumInsured}
-                  onChange={(e) => setSumInsured(Number(e.target.value))}
+                  min="0"
+                  max="2"
+                  step="1"
+                  value={noClaims}
+                  onChange={(e) => setNoClaims(Number(e.target.value))}
                   className="w-full h-2 bg-salama-teal-light rounded-lg appearance-none cursor-pointer slider"
                   style={{
-                    background: `linear-gradient(to right, #F7C513 0%, #F7C513 ${((sumInsured - 30343) / (37334 - 30343)) * 100}%, #B2DFDB ${((sumInsured - 30343) / (37334 - 30343)) * 100}%, #B2DFDB 100%)`
+                    background: `linear-gradient(to right, #F7C513 0%, #F7C513 ${((noClaims - 0) / (2 - 0)) * 100}%, #B2DFDB ${((noClaims - 0) / (2 - 0)) * 100}%, #B2DFDB 100%)`
                   }}
                 />
                 <div className="flex justify-between text-gray-600 text-xs mt-2">
-                  <span>30,343</span>
-                  <span>37,334</span>
+                  <span>0</span>
+                  <span>2</span>
                 </div>
               </div>
             </div>

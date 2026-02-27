@@ -10,7 +10,14 @@ export default function OrderSummaryPage() {
   const router = useRouter()
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [showCalendar, setShowCalendar] = useState(false)
-  const [policyStartDate, setPolicyStartDate] = useState('11 Feb 2024')
+  
+  // Get current date in the format "DD MMM YYYY"
+  const getCurrentDate = () => {
+    const today = new Date()
+    return today.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  }
+  
+  const [policyStartDate, setPolicyStartDate] = useState(getCurrentDate())
 
   const handleNext = () => {
     router.push('/payment')

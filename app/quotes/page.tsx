@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check } from 'lucide-react'
+import { Check, Edit } from 'lucide-react'
 import Header from '@/components/Header'
 import NavigationButtons from '@/components/NavigationButtons'
 import BottomSheet from '@/components/BottomSheet'
@@ -19,10 +19,12 @@ interface AddOn {
 export default function QuotesPage() {
   const router = useRouter()
   const [selectedPlan, setSelectedPlan] = useState<PlanType>('comprehensive')
+  const [sumInsured, setSumInsured] = useState(35765)
   const [noClaims, setNoClaims] = useState(0)
   const [hasClaims, setHasClaims] = useState(false)
   const [isBottomSheetOpen, setIsBottomSheetOpen] = useState(false)
   const [shouldKeepSwitchOn, setShouldKeepSwitchOn] = useState(false)
+  const [bottomSheetType, setBottomSheetType] = useState<'sumInsured' | 'noClaims'>('sumInsured')
   const [addOns, setAddOns] = useState<AddOn[]>([
     { id: '1', name: 'Personal Accident Benefit - Driver\n(Up to AED 200,000)', price: 60, selected: false },
     { id: '2', name: 'Personal Accident Benefit - Passengers\n(Up to AED 200,000)', price: 60, selected: true },
@@ -43,16 +45,18 @@ export default function QuotesPage() {
   }
 
   const handleGetUpdatedPlan = () => {
-    setShouldKeepSwitchOn(true)
+    if (bottomSheetType === 'noClaims') {
+      setShouldKeepSwitchOn(true)
+    }
     setIsBottomSheetOpen(false)
-    // Keep hasClaims as true since user confirmed
-    // You can add logic here to update plans based on new no claims value
+    // Keep hasClaims as true since user confirmed (for no claims)
+    // You can add logic here to update plans based on new values
   }
 
   const handleBottomSheetClose = () => {
     setIsBottomSheetOpen(false)
-    // Turn off switch if user didn't click "Get Updated Plan"
-    if (!shouldKeepSwitchOn) {
+    // For claims: turn off switch if user didn't click "Get Updated Plan"
+    if (bottomSheetType === 'noClaims' && !shouldKeepSwitchOn) {
       setHasClaims(false)
     }
     setShouldKeepSwitchOn(false)
@@ -74,7 +78,7 @@ export default function QuotesPage() {
       <div className="relative z-10">
         <Header />
       
-        {/* Green Section with Vehicle Model and Claims */}
+        {/* Green Section with Vehicle Model, Sum Insured and Claims */}
         <div className="bg-salama-teal-dark py-4">
           <div className="content-container space-y-3">
             {/* Vehicle Model Card - Full Row */}
@@ -82,6 +86,24 @@ export default function QuotesPage() {
               <p className="text-gray-500 text-xs">Vehicle Model</p>
               <h3 className="text-gray-900 font-medium text-sm">Toyota Camry 2024</h3>
             </div>
+            
+            {/* Sum Insured Card - Full Row */}
+            <button
+              type="button"
+              className="bg-white rounded-xl p-3 flex items-center justify-between w-full text-left hover:bg-gray-50 transition-colors"
+              onClick={() => {
+                setBottomSheetType('sumInsured')
+                setIsBottomSheetOpen(true)
+              }}
+            >
+              <p className="text-gray-500 text-xs">Sum Insured</p>
+              <span className="flex items-center gap-1">
+                <span className="text-gray-900 font-medium text-sm">
+                  AED {sumInsured.toLocaleString('en-US')}
+                </span>
+                <Edit className="w-3 h-3 text-gray-500" />
+              </span>
+            </button>
             
             {/* Claims Section - Full Row */}
             <div className="bg-white rounded-xl p-3 flex items-center justify-between">
@@ -93,6 +115,7 @@ export default function QuotesPage() {
                     e.stopPropagation()
                     if (!hasClaims) {
                       setHasClaims(true)
+                      setBottomSheetType('noClaims')
                       setIsBottomSheetOpen(true)
                     } else {
                       setHasClaims(false)
@@ -229,42 +252,81 @@ export default function QuotesPage() {
 
       <NavigationButtons onNext={handleNext} />
 
-      {/* Bottom Sheet for No Claims */}
+      {/* Bottom Sheet for Sum Insured / No Claims */}
       <BottomSheet isOpen={isBottomSheetOpen} onClose={handleBottomSheetClose}>
         <div className="space-y-6">
-          <div>
-            <label className="block text-gray-600 text-sm mb-2 text-center">No Claims</label>
-            <div className="bg-gray-50 rounded-lg border border-salama-teal-light p-4">
-              <div className="text-salama-teal-dark font-medium text-lg mb-4">
-                {noClaims}
-              </div>
-              <div className="relative">
-                <input
-                  type="range"
-                  min="0"
-                  max="2"
-                  step="1"
-                  value={noClaims}
-                  onChange={(e) => setNoClaims(Number(e.target.value))}
-                  className="w-full h-2 bg-salama-teal-light rounded-lg appearance-none cursor-pointer slider"
-                  style={{
-                    background: `linear-gradient(to right, #F7C513 0%, #F7C513 ${((noClaims - 0) / (2 - 0)) * 100}%, #B2DFDB ${((noClaims - 0) / (2 - 0)) * 100}%, #B2DFDB 100%)`
-                  }}
-                />
-                <div className="flex justify-between text-gray-600 text-xs mt-2">
-                  <span>0</span>
-                  <span>2</span>
+          {bottomSheetType === 'sumInsured' ? (
+            <>
+              <div>
+                <label className="block text-gray-600 text-sm mb-2 text-center">Sum Insured (AED)</label>
+                <div className="bg-gray-50 rounded-lg border border-salama-teal-light p-4">
+                  <div className="text-salama-teal-dark font-medium text-lg mb-4">
+                    AED {sumInsured.toLocaleString('en-US')}
+                  </div>
+                  <div className="relative">
+                    <input
+                      type="range"
+                      min="30343"
+                      max="37334"
+                      value={sumInsured}
+                      onChange={(e) => setSumInsured(Number(e.target.value))}
+                      className="w-full h-2 bg-salama-teal-light rounded-lg appearance-none cursor-pointer slider"
+                      style={{
+                        background: `linear-gradient(to right, #F7C513 0%, #F7C513 ${((sumInsured - 30343) / (37334 - 30343)) * 100}%, #B2DFDB ${((sumInsured - 30343) / (37334 - 30343)) * 100}%, #B2DFDB 100%)`
+                      }}
+                    />
+                    <div className="flex justify-between text-gray-600 text-xs mt-2">
+                      <span>30,343</span>
+                      <span>37,334</span>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-          
-          <button
-            onClick={handleGetUpdatedPlan}
-            className="w-full bg-salama-teal-dark text-white py-3 rounded-full font-medium hover:opacity-90 transition-opacity"
-          >
-            Get Updated Plan
-          </button>
+              
+              <button
+                onClick={handleGetUpdatedPlan}
+                className="w-full bg-salama-teal-dark text-white py-3 rounded-full font-medium hover:opacity-90 transition-opacity"
+              >
+                Get Updated Plan
+              </button>
+            </>
+          ) : (
+            <>
+              <div>
+                <label className="block text-gray-600 text-sm mb-2 text-center">No Claims</label>
+                <div className="bg-gray-50 rounded-lg border border-salama-teal-light p-4">
+                  <div className="text-salama-teal-dark font-medium text-lg mb-4">
+                    {noClaims}
+                  </div>
+                  <div className="relative">
+                    <input
+                      type="range"
+                      min="0"
+                      max="2"
+                      step="1"
+                      value={noClaims}
+                      onChange={(e) => setNoClaims(Number(e.target.value))}
+                      className="w-full h-2 bg-salama-teal-light rounded-lg appearance-none cursor-pointer slider"
+                      style={{
+                        background: `linear-gradient(to right, #F7C513 0%, #F7C513 ${((noClaims - 0) / (2 - 0)) * 100}%, #B2DFDB ${((noClaims - 0) / (2 - 0)) * 100}%, #B2DFDB 100%)`
+                      }}
+                    />
+                    <div className="flex justify-between text-gray-600 text-xs mt-2">
+                      <span>0</span>
+                      <span>2</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <button
+                onClick={handleGetUpdatedPlan}
+                className="w-full bg-salama-teal-dark text-white py-3 rounded-full font-medium hover:opacity-90 transition-opacity"
+              >
+                Get Updated Plan
+              </button>
+            </>
+          )}
         </div>
       </BottomSheet>
       </div>
